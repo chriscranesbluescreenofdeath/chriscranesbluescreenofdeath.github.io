@@ -317,12 +317,12 @@ async function connectFamilyTracker(){
 const editQueue=new Map(),editExpanded=new Set();
 let editSnapshot=null,editBusy=false,editBatchId='',editSignal='',editReceipts=[],editQueueOnly=false,editUnconfirmed=false;
 function editKey(x){return x.write?.key||[x.domain,x.id,x.project].join(':');}
+function matchesEditableAction(task,row){return row.taskId===task.id&&row.domain===task.domain&&(row.source!=='humanaut'||row.project===task.project);}
 function refreshDashboardActions(){
  if(!editSnapshot)return entries;
  const r=[...editSnapshot.map.values()],found=new Set();
- const match=(x,row)=>row.taskId===x.id&&row.domain===x.domain&&(row.source!=='humanaut'||row.project===x.project);
  const next=entries.map(x=>{
-  const row=r.find(item=>match(x,item));if(!row)return x;
+  const row=r.find(item=>matchesEditableAction(x,item));if(!row)return x;
   found.add(row.key);
   return {...x,write:row,projectState:row.projectState,status:row.status,stage:row.stage,due:row.review&&row.projectState==='On Hold'?row.review:row.due||x.due,action:row.source==='humanaut'?(row.next||x.action):row.title,notes:[row.next,x.notes].filter(Boolean).join(' · ')};
  });
@@ -337,7 +337,7 @@ function editMark(){
  $('#inlineEditConnect').textContent=window.LoomSheets?.authReady()?'Refresh editable actions':'Connect Google Sheets';
  $('#inlineEditQueued').textContent=editQueueOnly?'Show filtered actions':'Show queued';
  $('#inlineEditQueued').setAttribute('aria-pressed',String(editQueueOnly));
- $('#inlineEditNotice').textContent=editSignal;
+ $('#inlineEditNotice').textContent=editSignal||'Click a status to connect Google Sheets. Nothing saves until you submit a batch.';
  const list=$('#inlineEditReceipts');list.replaceChildren();
  editReceipts.forEach(r=>{const li=document.createElement('li');li.textContent=r;list.append(li);});
 }
@@ -351,9 +351,10 @@ function loomActionComment(task){
 }
 function editControls(task){
  const x=task.write,key=editKey(task),picked=editQueue.get(key)?.status||x?.status||task.stage;
- const off=editBusy||editUnconfirmed||!x?' disabled':'';
+ const needsConnection=!window.LoomSheets?.authReady()||!editSnapshot;
+ const off=editBusy||editUnconfirmed||(!x&&!needsConnection)?' disabled':'';
  const done=/^done$|^complete$/i.test(picked||'');
- return '<div class="inline-status" data-edit-key="'+escape(key)+'" aria-label="Quick status"><button type="button" class="inline-circle" data-status="Done" aria-label="Complete task" aria-pressed="'+done+'"'+off+'><span aria-hidden="true">'+(done?'✓':'')+'</span></button><button type="button" class="inline-working" data-status="In progress" aria-pressed="'+(picked==='In progress')+'"'+off+'>In process</button><button type="button" class="inline-paused" data-status="On Hold" aria-pressed="'+(picked==='On Hold')+'"'+off+'>Paused</button><small class="inline-queued"'+(editQueue.has(key)?'':' hidden')+'>Queued</small></div>';
+ return '<div class="inline-status" data-edit-key="'+escape(key)+'"'+(needsConnection?' title="Connect Google Sheets to edit status"':'')+' aria-label="Quick status"><button type="button" class="inline-circle" data-status="Done" aria-label="Complete task" aria-pressed="'+done+'"'+off+'><span aria-hidden="true">'+(done?'✓':'')+'</span></button><button type="button" class="inline-working" data-status="In progress" aria-pressed="'+(picked==='In progress')+'"'+off+'>In process</button><button type="button" class="inline-paused" data-status="On Hold" aria-pressed="'+(picked==='On Hold')+'"'+off+'>Paused</button><small class="inline-queued"'+(editQueue.has(key)?'':' hidden')+'>Queued</small></div>';
 }
 function editChange(x,edit){
  if(!x||editBusy||editUnconfirmed)return;
@@ -363,12 +364,21 @@ function editChange(x,edit){
  if(q.status||q.due||q.next||q.comment||q.review!==null)editQueue.set(key,q);else editQueue.delete(key);
  editBatchId='';editReceipts=[];editMark();
 }
+function queueStatus(x,value){
+ const old=editQueue.get(x.key)?.status;
+ editChange(x,old===value||x.status===value?{status:''}:{status:value});
+}
 function wireLoomComments(container){
  container.querySelectorAll('.inline-status button').forEach(b=>b.addEventListener('click',event=>{
   event.stopPropagation();
-  const key=b.parentElement.dataset.editKey,x=editSnapshot?.map.get(key);if(!x)return;
-  const old=editQueue.get(key)?.status, value=b.dataset.status;
-  editChange(x,old===value||x.status===value?{status:''}:{status:value});
+  const key=b.parentElement.dataset.editKey,value=b.dataset.status;
+  if(!window.LoomSheets?.authReady()||!editSnapshot){
+   const action=refreshDashboardActions().find(task=>editKey(task)===key);
+   if(action)loadEditable({action,value});
+   return;
+  }
+  const x=editSnapshot.map.get(key);if(!x)return;
+  queueStatus(x,value);
   render();
  }));
  container.querySelectorAll('[data-field]').forEach(input=>input.addEventListener('input',()=>{
@@ -378,15 +388,31 @@ function wireLoomComments(container){
   container.querySelectorAll('.inline-status').forEach(g=>{if(g.dataset.editKey===x.key)g.querySelector('.inline-queued').hidden=!editQueue.has(x.key);});
  }));
 }
-async function loadEditable(){
- if(editBusy||!window.LoomSheets)return;
+async function loadEditable(quickPick){
+ const action=quickPick?.action;
+ if(editBusy)return;
+ if(!window.LoomSheets){
+  editSignal='Google Sheets editing did not load. Refresh LOOM and try again.';
+  editMark();
+  if(action)$('#inlineEditNotice').scrollIntoView({block:'nearest'});
+  return;
+ }
  editBusy=true;editSignal='Connecting to your live trackers…';editMark();
  try{
   await LoomSheets.connect();
   editSnapshot=await LoomSheets.read();
   editSignal=editSnapshot.warnings.length?editSnapshot.warnings.join(' · '):'Google Sheets connected. Changes wait for Submit batch.';
- }catch(e){editSignal=e.message;}
- finally{editBusy=false;render();}
+  if(action){
+   const rows=action.write?[editSnapshot.map.get(action.write.key)].filter(Boolean):[...editSnapshot.map.values()].filter(row=>matchesEditableAction(action,row));
+   if(rows.length!==1){
+    editSignal='Google Sheets connected, but this task could not be matched to an editable tracker row. No change was queued.';
+   }else{
+    editBusy=false;
+    queueStatus(rows[0],quickPick.value);
+   }
+  }
+ }catch(e){editSignal=e.message;if(action)$('#inlineEditNotice').scrollIntoView({block:'nearest'});}
+ finally{editBusy=false;render();if(action&&!editQueue.size&&editSignal.includes('could not be matched'))$('#inlineEditNotice').scrollIntoView({block:'nearest'});}
 }
 async function submitEditable(){
  if(editBusy||!editQueue.size||!LoomSheets.authReady())return;
@@ -406,7 +432,7 @@ async function submitEditable(){
  finally{editBusy=false;render();}
 }
 function loomBatchInit(){
- $('#inlineEditConnect').addEventListener('click',loadEditable);
+ $('#inlineEditConnect').addEventListener('click',()=>loadEditable());
  $('#inlineEditSubmit').addEventListener('click',submitEditable);
  $('#inlineEditQueued').addEventListener('click',()=>{editQueueOnly=!editQueueOnly;render();});
  $('#inlineEditDiscard').addEventListener('click',()=>{if(editBusy||!editQueue.size||!confirm('Discard the remaining unsaved updates in this tab?'))return;editQueue.clear();editBatchId='';editUnconfirmed=false;editReceipts=[];editSignal='Queue cleared.';render();});
