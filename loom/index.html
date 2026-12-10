@@ -98,6 +98,7 @@
 .loom-batch-modal input[type=email],.loom-batch-modal textarea{width:100%;display:block;margin:5px 0 10px;padding:8px;border:1px solid #c5c8c1;border-radius:6px;font:inherit;font-size:14px}
 .loom-batch-modal textarea{resize:vertical;min-height:170px}.loom-batch-modal [role=status]{min-height:1.4em}
 .loom-batch-modal .loom-batch-header{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.loom-batch-modal .loom-batch-task{display:block;line-height:1.4}.loom-batch-modal .loom-batch-meta{display:inline-block;margin-top:3px}
 .loom-batch-modal ul{padding-left:20px}.loom-batch-modal li{padding:5px 0;overflow-wrap:anywhere}
 .loom-batch-modal li button{margin-left:8px;min-height:32px}
 </style>
@@ -348,6 +349,23 @@ function loomBatchSave(){
  $('#loomBatchReview').textContent='Review & send batch ('+n+')';
  $('#loomBatchHint').textContent=!loomBatchStoreOK?'Draft storage unavailable. Keep this page open until you send.':n?'Updates are queued in this tab. Nothing has been sent.':'Expand an action and enter an update. Drafts stay in this tab.';
 }
+function loomBatchDescription(task){
+ return String(task?.action||'').replace(/\s+/g,' ').trim();
+}
+function loomBatchRestoreDescriptions(){
+ if(!loomBatch.items.some(x=>!x.description))return;
+ const records=new Map(entries.filter(x=>x.id).map(x=>[loomBatchKey(x),x]));
+ let restored=false;
+ loomBatch.items.forEach(x=>{
+  if(x.description)return;
+  const description=loomBatchDescription(records.get(x.key));
+  if(description){x.description=description;restored=true}
+ });
+ if(restored){
+  loomBatchSave();
+  if($('#loomBatchDialog').open)loomBatchRefresh();
+ }
+}
 function loomBatchWrite(task,value){
  const key=loomBatchKey(task);
  const i=loomBatch.items.findIndex(x=>x.key===key);
@@ -355,8 +373,9 @@ function loomBatchWrite(task,value){
   if(i<0)return;
   loomBatch.items.splice(i,1);
  }else{
-  if(i>=0&&loomBatch.items[i].instruction===value)return;
-  const item={key,id:task.id||'',domain:task.domain||'',project:task.project||'',parentId:task.parentId||'',tracker:task.source||'',instruction:value};
+  const description=loomBatchDescription(task);
+  if(i>=0&&loomBatch.items[i].instruction===value&&loomBatch.items[i].description===description)return;
+  const item={key,description,id:task.id||'',domain:task.domain||'',project:task.project||'',parentId:task.parentId||'',tracker:task.source||'',instruction:value};
   if(i<0)loomBatch.items.push(item);
   else loomBatch.items[i]=item;
  }
@@ -394,7 +413,8 @@ function loomBatchFormat(batch,test){
   'Batch ID: '+batch.id,
   test?'Verify receipt and formatting only. Do not change trackers, send follow-ups, or schedule anything.':'Process only when Christopher asks in Loom chat. Check each current record in the authoritative Loom tracker or sub-Loom before changing anything. Verify changes and distinguish immediate updates from dated follow-ups.',
   ...batch.items.map((x,i)=>[
-   '• '+(i+1)+'. Task ID: '+x.id,
+   '• '+(i+1)+'. '+(x.description||'Task description unavailable'),
+   '  Task ID: '+x.id,
    '  Domain: '+x.domain,
    '  Project: '+x.project,
    ...(x.parentId?['  Parent ID: '+x.parentId]:[]),
@@ -409,7 +429,10 @@ function loomBatchRefresh(){
  list.replaceChildren();
  loomBatch.items.forEach(x=>{
   const li=document.createElement('li'),b=document.createElement('button');
-  li.textContent=x.id+' · '+x.domain+' · '+x.project;
+  const title=document.createElement('strong'),meta=document.createElement('small');
+  title.className='loom-batch-task';title.textContent=x.description||'Task description unavailable';
+  meta.className='loom-batch-meta';meta.textContent=x.id+' · '+x.domain+' · '+x.project;
+  li.append(title,meta);
   b.type='button';b.className='loom-batch-button';b.textContent='Remove';
   b.setAttribute('aria-label','Remove '+x.id+' from batch');
   b.addEventListener('click',()=>{
@@ -428,18 +451,21 @@ function loomBatchRefresh(){
  $('#loomBatchSubject').textContent=preview.subject;
  $('#loomBatchBody').value=preview.body;
  $('#loomBatchClear').disabled=!loomBatchOpened;
+ const missing=loomBatch.items.some(x=>!x.description);
+ $('#loomBatchOpen').disabled=missing;
+ $('#loomBatchStatus').textContent=missing?'Waiting for task descriptions. If one stays missing, reconnect its tracker or remove that update from the batch.':'';
 }
 function loomBatchInit(){
  const modal=$('#loomBatchDialog'),to=$('#loomBatchTo'),body=$('#loomBatchBody'),status=$('#loomBatchStatus');
  try{to.value=localStorage.getItem(loomBatchRecipient)||''}catch{}
  $('#loomBatchReview').addEventListener('click',()=>{
-  loomBatchRefresh();status.textContent='';modal.showModal();
+  loomBatchRestoreDescriptions();loomBatchRefresh();modal.showModal();
  });
  $('#loomBatchClose').addEventListener('click',()=>modal.close());
  $('#loomBatchTest').addEventListener('change',()=>{loomBatchOpened=false;loomBatchRefresh()});
  to.addEventListener('input',()=>{loomBatchOpened=false;$('#loomBatchClear').disabled=true});
  $('#loomBatchOpen').addEventListener('click',async()=>{
-  if(!to.reportValidity())return;
+  if(loomBatch.items.some(x=>!x.description)||!to.reportValidity())return;
   const recipient=to.value.trim();
   try{localStorage.setItem(loomBatchRecipient,recipient)}catch{}
   const preview=loomBatchFormat(loomBatch,$('#loomBatchTest').checked);
@@ -483,6 +509,7 @@ function taskSourceLink(url){
 }
 function visibleDomain(){return current==='Overview'?entries:entries.filter(x=>x.domain===current)}
 function render(){
+loomBatchRestoreDescriptions();
 [...nav.children].forEach(b=>{const on=b.textContent===current;b.classList.toggle('active',on);b.setAttribute('aria-current',on?'page':'false')});
 $('#eyebrow').textContent=current==='Overview'?'All domains':current+' · Focus view';$('#title').textContent=current==='Overview'?'Your overview':current;$('#description').textContent=domains.find(d=>d[0]===current)[1];
 const previous=$('#projectFilter').value||'All';const projs=[...new Set(visibleDomain().map(x=>x.project))].sort();$('#projectFilter').innerHTML='<option value="All">All projects</option>'+projs.map(p=>`<option value="${escape(p)}">${escape(p)}</option>`).join('');$('#projectFilter').value=projs.includes(previous)?previous:'All';
