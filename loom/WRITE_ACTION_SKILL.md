@@ -7,6 +7,12 @@ This is a durable procedure used by ChatGPT LOOM sessions; it is not a separatel
 ## Trigger
 Whenever Christopher asks to add, update, close, defer, split, or group an item in LOOM, invoke this workflow. A reference document or calendar meeting is not a standalone action unless explicitly requested.
 
+## Assign the next action
+
+Interpret “check,” “verify,” or “look up” directed to LOOM as a request to do the work now when authorized and possible. For example, validate a calendar entry by reading the event and reporting the result. A completed lookup needs no new task. “Remind me to check” assigns the check to Chris.
+
+When recording an outstanding next step, prefix the **next-step field** with `LOOM:` or `Chris:` when the actor is clear. Preserve the parent title, project owner and existing status. LOOM keeps a blocked delegated step and reports the blocker. Assign Chris only the decision or action he personally needs to take. Leave ambiguous or third-party steps unassigned by these two labels. Recording a LOOM step alone does not execute or schedule it.
+
 ## Contract
 1. **Route:** Determine CCFA, R2DX, Family or Personal, then select the canonical domain tracker from Master Registry **Sources**. Never put Family actions into Personal now that the Family tracker exists.
 2. **Determine record type:** Classify as **Parent** (main outcome), **Subtask** (supporting step under a named parent) or **Reference** (information only; does not create a task). If Christopher has **not explicitly specified Parent vs Subtask**, ask: “Is this a main action item or a sub-action under [existing parent]?” before writing; do not silently assume.
