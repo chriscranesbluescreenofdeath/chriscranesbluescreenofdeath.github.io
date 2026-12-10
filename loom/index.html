@@ -85,11 +85,46 @@
 .loom-subtask-comment{margin:7px 0 12px 0}
 \n/* Three-state parent presentation: one line per action; expand for children and notes. */
 .data-table .action-preview,.data-table .project{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}.data-table .pill.OnHold{background:#eeecee;color:#55565a}.action-group th{border-top:1px solid #ddd}.action-group-toggle{font-weight:750!important}
+
+/* Batch updates are composed on this device and sent by the owner in Gmail. */
+.loom-batch-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0 4px}
+.loom-batch-bar small,.loom-batch-modal small{color:#555a52;line-height:1.5}
+.loom-batch-button{border:1px solid #bfc4bb;border-radius:7px;background:white;color:#232522;min-height:42px;padding:8px 14px;font:inherit;font-size:13px}
+.loom-batch-button.primary{background:#252925;color:white;border-color:#252925}
+.loom-batch-button:disabled{opacity:.5;cursor:not-allowed}
+.loom-batch-modal{width:min(640px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--border);border-radius:12px;padding:clamp(14px,4vw,26px);color:var(--ink)}
+.loom-batch-modal::backdrop{background:#1118}
+.loom-batch-modal h2{margin:0 0 8px}.loom-batch-modal p{margin:8px 0}.loom-batch-modal label{font-size:13px}
+.loom-batch-modal input[type=email],.loom-batch-modal textarea{width:100%;display:block;margin:5px 0 10px;padding:8px;border:1px solid #c5c8c1;border-radius:6px;font:inherit;font-size:14px}
+.loom-batch-modal textarea{resize:vertical;min-height:170px}.loom-batch-modal [role=status]{min-height:1.4em}
+.loom-batch-modal .loom-batch-header{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.loom-batch-modal ul{padding-left:20px}.loom-batch-modal li{padding:5px 0;overflow-wrap:anywhere}
+.loom-batch-modal li button{margin-left:8px;min-height:32px}
 </style>
 </head>
 <body>
 <header class="header wrap"><div class="header-line"><div><div class="brand">THE LOOM</div><div class="subbrand">A clearer view of everything in motion</div></div><div class="date" id="date"></div></div><nav class="nav" aria-label="Dashboard domains" id="nav"></nav></header>
-<main class="main wrap"><div class="intro"><div><div class="eyebrow" id="eyebrow">Your workspace</div><h1 class="title" id="title">Overview</h1><p class="description" id="description"></p></div><div class="sync" id="sync"><span id="syncText">THE LOOM · CONNECTING</span> <button id="refreshLive" type="button" class="sync-button" title="Refresh registered sources">↻ Refresh</button> <button id="registrySettings" type="button" class="sync-button" title="Configure Master Registry">⚙ Registry</button></div></div><div id="liveError" class="data-error-box hidden" role="status"></div><div class="filters"><div class="filter-group"><label for="projectFilter">Project</label><select id="projectFilter" class="input select"></select></div><div class="filter-group"><label for="statusFilter">Status</label><select id="statusFilter" class="input select"><option value="Open" selected>Active + On Hold</option><option value="Active">Active only</option><option value="On Hold">On Hold only</option><option value="Complete">Done</option><option value="All">All statuses</option></select></div><div class="filter-group search"><label for="search">Search</label><input id="search" class="input" placeholder="Search actions, projects, notes..." type="search"></div></div><div class="kpis" id="kpis"></div><div class="section-head"><h2>Projects &amp; next steps</h2><span id="count"></span></div><div class="table-box table-scroll"><table class="data-table"><thead><tr><th>Project</th><th>Next action</th><th>Stage</th><th>Priority</th><th>Due</th><th></th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty hidden">No actions match the current filters.</div></div><div class="section-head"><h2>Resources</h2><span>Reference points</span></div><div class="simple-list" id="resources"></div><div id="briefsSection" class="hidden"><div class="section-head"><h2>Briefs</h2><span>CCFA · Humanaut</span></div><div class="simple-list" id="briefs"></div></div><div class="sample-notice">Read-only action view; complete context and historical records remain in the source trackers.</div><footer class="foot"><span>THE LOOM · Personal operating view</span><span>Built as a static front-end prototype</span></footer></main>
+<main class="main wrap"><div class="intro"><div><div class="eyebrow" id="eyebrow">Your workspace</div><h1 class="title" id="title">Overview</h1><p class="description" id="description"></p></div><div class="sync" id="sync"><span id="syncText">THE LOOM · CONNECTING</span> <button id="refreshLive" type="button" class="sync-button" title="Refresh registered sources">↻ Refresh</button> <button id="registrySettings" type="button" class="sync-button" title="Configure Master Registry">⚙ Registry</button></div></div>
+<div class="loom-batch-bar" aria-label="Action update batch">
+  <button id="loomBatchReview" class="loom-batch-button primary" type="button" disabled>Review &amp; send batch (0)</button>
+  <small id="loomBatchHint" role="status">Expand an action and enter an update. Drafts stay in this tab.</small>
+</div>
+<dialog id="loomBatchDialog" class="loom-batch-modal" aria-labelledby="loomBatchTitle">
+ <div class="loom-batch-header"><h2 id="loomBatchTitle">Review action updates</h2><button id="loomBatchClose" class="loom-batch-button" type="button">Back to LOOM</button></div>
+ <ul id="loomBatchItems"></ul>
+ <label for="loomBatchTo">BSOD Gmail address</label>
+ <input id="loomBatchTo" type="email" required placeholder="Enter your BSOD Gmail address" autocomplete="off">
+ <label><input type="checkbox" id="loomBatchTest"> Test only (no tracker changes or follow-ups)</label>
+ <p><small>Subject: <strong id="loomBatchSubject"></strong></small></p>
+ <label for="loomBatchBody">Email preview</label>
+ <textarea id="loomBatchBody" readonly spellcheck="false"></textarea>
+ <small>Copy the batch and open Gmail. Paste into the message, check the recipient, then click Send in Gmail. Return here and confirm to clear your draft.</small>
+ <div class="loom-batch-bar">
+  <button id="loomBatchOpen" class="loom-batch-button primary" type="button">Copy batch &amp; open Gmail</button>
+  <button id="loomBatchClear" class="loom-batch-button" type="button" disabled>I sent it · clear batch</button>
+ </div>
+ <small id="loomBatchStatus" role="status"></small>
+</dialog><div id="liveError" class="data-error-box hidden" role="status"></div><div class="filters"><div class="filter-group"><label for="projectFilter">Project</label><select id="projectFilter" class="input select"></select></div><div class="filter-group"><label for="statusFilter">Status</label><select id="statusFilter" class="input select"><option value="Open" selected>Active + On Hold</option><option value="Active">Active only</option><option value="On Hold">On Hold only</option><option value="Complete">Done</option><option value="All">All statuses</option></select></div><div class="filter-group search"><label for="search">Search</label><input id="search" class="input" placeholder="Search actions, projects, notes..." type="search"></div></div><div class="kpis" id="kpis"></div><div class="section-head"><h2>Projects &amp; next steps</h2><span id="count"></span></div><div class="table-box table-scroll"><table class="data-table"><thead><tr><th>Project</th><th>Next action</th><th>Stage</th><th>Priority</th><th>Due</th><th></th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty hidden">No actions match the current filters.</div></div><div class="section-head"><h2>Resources</h2><span>Reference points</span></div><div class="simple-list" id="resources"></div><div id="briefsSection" class="hidden"><div class="section-head"><h2>Briefs</h2><span>CCFA · Humanaut</span></div><div class="simple-list" id="briefs"></div></div><div class="sample-notice">Read-only action view; complete context and historical records remain in the source trackers.</div><footer class="foot"><span>THE LOOM · Personal operating view</span><span>Built as a static front-end prototype</span></footer></main>
 <script>
 'use strict';
 const domains=[['Overview','Today’s priorities and open actions across your trackers.'],['CCFA','Fine art commissions, relationships, production, and outreach.'],['R2DX','Oliver’s recruiting, academic milestones, and outreach.'],['Family','Family schedules and shared responsibilities.'],['Personal','The small and significant things outside work.']];
@@ -290,59 +325,146 @@ async function connectFamilyTracker(){
 }
 
 
-function loomActionComment(task, compact=false){
- const id=escape(task.id||'');
- return `<div class="loom-comment ${compact?'loom-subtask-comment':''}" data-task-id="${id}">
-  <label class="loom-comment-label" for="comment-${id}">Comment on ${id||'this action'}</label>
-  <textarea id="comment-${id}" maxlength="1800" placeholder="Done, change the next step, add feedback…"></textarea>
-  <div class="loom-comment-controls">
-   <button type="button" data-quick="done">Done</button>
-   <button type="button" class="loom-send" data-send="chatgpt">Continue in ChatGPT ↗</button>
-  </div>
-  <small>Your task ID, title, status and source will accompany the comment. Review and send in ChatGPT. No tracker change happens here. Avoid entering sensitive information in this URL-based handoff.</small>
- </div>`;
+
+const loomBatchStorage='loom.actionBatch.v1';
+let loomBatchStoreOK=true;
+const loomBatchRecipient='loom.batchRecipient.v1';
+function loomBatchLoad(){
+ try{
+  const data=JSON.parse(sessionStorage.getItem(loomBatchStorage)||'null');
+  if(data&&Array.isArray(data.items))return data;
+ }catch{loomBatchStoreOK=false}
+ return {id:'',items:[]};
 }
-function loomCommentContext(task, comment){
- return [
- 'LOOM ACTION COMMENT — process this against the authoritative action tracker; check current record before changing anything.',
- 'Task ID: '+(task.id||'unknown'),
- 'Domain: '+(task.domain||'unknown'),
- 'Project: '+(task.project||'unknown'),
- 'Title: '+(task.action||''),
- 'Recorded status: '+(task.stage||task.status||''),
- task.parentId?'Parent ID: '+task.parentId:null,
- task.source?'Tracker: '+task.source:null,
- task.taskSource?'Source link: '+task.taskSource:null,
- '',
- 'My instruction: '+comment,
- '',
- 'Use the LOOM Write Action procedure and verify any authorized tracker update. Do not assume the task is complete unless supported by this instruction or evidence.'
- ].filter(v=>v!==null).join('\n');
+let loomBatch=loomBatchLoad();
+let loomBatchOpened=false;
+const loomBatchKey=task=>JSON.stringify([task.domain||'',task.source||'',task.id||'']);
+const loomBatchNewId=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
+function loomBatchSave(){
+ try{sessionStorage.setItem(loomBatchStorage,JSON.stringify(loomBatch));loomBatchStoreOK=true}
+ catch{loomBatchStoreOK=false}
+ const n=loomBatch.items.length;
+ $('#loomBatchReview').disabled=!n;
+ $('#loomBatchReview').textContent='Review & send batch ('+n+')';
+ $('#loomBatchHint').textContent=!loomBatchStoreOK?'Draft storage unavailable. Keep this page open until you send.':n?'Updates are queued in this tab. Nothing has been sent.':'Expand an action and enter an update. Drafts stay in this tab.';
 }
-function openLoomComment(task,comment){
- const prompt=loomCommentContext(task,comment);
- // Opens a PRE-FILLED ChatGPT composer. It is not a direct API submission.
- const url='https://chatgpt.com/?q='+encodeURIComponent(prompt);
- const win=window.open(url,'_blank','noopener,noreferrer');
- if(!win)window.location.assign(url);
+function loomBatchWrite(task,value){
+ const key=loomBatchKey(task);
+ const i=loomBatch.items.findIndex(x=>x.key===key);
+ if(!value.trim()){
+  if(i<0)return;
+  loomBatch.items.splice(i,1);
+ }else{
+  if(i>=0&&loomBatch.items[i].instruction===value)return;
+  const item={key,id:task.id||'',domain:task.domain||'',project:task.project||'',parentId:task.parentId||'',tracker:task.source||'',instruction:value};
+  if(i<0)loomBatch.items.push(item);
+  else loomBatch.items[i]=item;
+ }
+ loomBatch.id=loomBatch.items.length?loomBatchNewId():'';
+ loomBatchOpened=false;
+ loomBatchSave();
+}
+function loomActionComment(task,compact=false){
+ const key=escape(loomBatchKey(task)),id=escape(task.id||'');
+ if(!id)return '';
+ return '<div class="loom-comment '+(compact?'loom-subtask-comment':'')+'" data-task-key="'+key+'">'
+ +'<label class="loom-comment-label">Update '+id
+ +'<textarea maxlength="1800" placeholder="Enter an update or next step…"></textarea></label>'
+ +'<div class="loom-comment-controls"><button type="button" data-quick="done">Queue “mark done”</button></div>'
+ +'<small>Typing adds this update to the batch. Nothing is sent from this row.</small></div>';
 }
 function wireLoomComments(container,taskMap){
  container.querySelectorAll('.loom-comment').forEach(box=>{
-  const task=taskMap.get(box.dataset.taskId);
-  const textarea=box.querySelector('textarea');
-  if(!task||!textarea)return;
+  const task=taskMap.get(box.dataset.taskKey);
+  const input=box.querySelector('textarea');
+  if(!task||!input)return;
+  input.value=loomBatch.items.find(x=>x.key===box.dataset.taskKey)?.instruction||'';
+  input.addEventListener('input',()=>loomBatchWrite(task,input.value));
   box.querySelector('[data-quick="done"]').addEventListener('click',()=>{
-    const comment=textarea.value.trim();
-    // Never discard a typed update. A typed comment is the primary instruction;
-    // Done is only an additional explicit status request when no text was entered.
-    openLoomComment(task,comment||'Mark this action complete.');
-  });
-  box.querySelector('[data-send="chatgpt"]').addEventListener('click',()=>{
-    const comment=textarea.value.trim();
-    if(!comment){textarea.focus();return}
-    openLoomComment(task,comment);
+   if(input.value.trim()) { input.focus(); return; }
+   input.value='Mark this action complete.';
+   loomBatchWrite(task,input.value);
   });
  });
+}
+function loomBatchFormat(batch,test){
+ const subject=(test?'LOOM Request TEST':'LOOM Request')+' | '+batch.id+' | '+batch.items.length+' update'+(batch.items.length===1?'':'s');
+ const body=[
+  'LOOM ACTION COMMENT BATCH'+(test?' — TEST ONLY':''),
+  'Batch ID: '+batch.id,
+  test?'Verify receipt and formatting only. Do not change trackers, send follow-ups, or schedule anything.':'Process only when Christopher asks in Loom chat. Check each current record in the authoritative Loom tracker or sub-Loom before changing anything. Verify changes and distinguish immediate updates from dated follow-ups.',
+  ...batch.items.map((x,i)=>[
+   '• '+(i+1)+'. Task ID: '+x.id,
+   '  Domain: '+x.domain,
+   '  Project: '+x.project,
+   ...(x.parentId?['  Parent ID: '+x.parentId]:[]),
+   ...(x.tracker?['  Tracker: '+x.tracker]:[]),
+   '  Instruction/Update: '+x.instruction.trim().replace(/\r?\n/g,'\n    ')
+  ].join('\n'))
+ ].join('\n\n');
+ return {subject,body};
+}
+function loomBatchRefresh(){
+ const list=$('#loomBatchItems');
+ list.replaceChildren();
+ loomBatch.items.forEach(x=>{
+  const li=document.createElement('li'),b=document.createElement('button');
+  li.textContent=x.id+' · '+x.domain+' · '+x.project;
+  b.type='button';b.className='loom-batch-button';b.textContent='Remove';
+  b.setAttribute('aria-label','Remove '+x.id+' from batch');
+  b.addEventListener('click',()=>{
+   loomBatch.items=loomBatch.items.filter(item=>item.key!==x.key);
+   loomBatch.id=loomBatch.items.length?loomBatchNewId():'';
+   loomBatchOpened=false;loomBatchSave();
+   document.querySelectorAll('.loom-comment').forEach(box=>{
+    if(box.dataset.taskKey===x.key)box.querySelector('textarea').value='';
+   });
+   if(!loomBatch.items.length)$('#loomBatchDialog').close();
+   else loomBatchRefresh();
+  });
+  li.append(b);list.append(li);
+ });
+ const preview=loomBatchFormat(loomBatch,$('#loomBatchTest').checked);
+ $('#loomBatchSubject').textContent=preview.subject;
+ $('#loomBatchBody').value=preview.body;
+ $('#loomBatchClear').disabled=!loomBatchOpened;
+}
+function loomBatchInit(){
+ const modal=$('#loomBatchDialog'),to=$('#loomBatchTo'),body=$('#loomBatchBody'),status=$('#loomBatchStatus');
+ try{to.value=localStorage.getItem(loomBatchRecipient)||''}catch{}
+ $('#loomBatchReview').addEventListener('click',()=>{
+  loomBatchRefresh();status.textContent='';modal.showModal();
+ });
+ $('#loomBatchClose').addEventListener('click',()=>modal.close());
+ $('#loomBatchTest').addEventListener('change',()=>{loomBatchOpened=false;loomBatchRefresh()});
+ to.addEventListener('input',()=>{loomBatchOpened=false;$('#loomBatchClear').disabled=true});
+ $('#loomBatchOpen').addEventListener('click',async()=>{
+  if(!to.reportValidity())return;
+  const recipient=to.value.trim();
+  try{localStorage.setItem(loomBatchRecipient,recipient)}catch{}
+  const preview=loomBatchFormat(loomBatch,$('#loomBatchTest').checked);
+  const gmail='https://mail.google.com/mail/?'+new URLSearchParams({view:'cm',fs:'1',to:recipient,su:preview.subject});
+  const copied=(async()=>{try{await navigator.clipboard.writeText(preview.body);return true}catch{return false}})();
+  const win=window.open('about:blank','_blank');
+  if(!win){status.textContent='Gmail tab was blocked. Allow pop-ups and try again.';return}
+  win.opener=null;
+  win.location.replace(gmail);
+  loomBatchOpened=true;
+  $('#loomBatchClear').disabled=false;
+  if(await copied){
+   status.textContent='Batch copied. Paste it into Gmail, then send.';
+  }else{
+   body.focus();body.select();
+   status.textContent='Clipboard unavailable. Copy the selected preview, then paste it into the Gmail tab.';
+  }
+ });
+ $('#loomBatchClear').addEventListener('click',()=>{
+  if(!loomBatchOpened||!window.confirm('Confirm you sent this batch in Gmail. Clear these updates from LOOM?'))return;
+  loomBatch={id:'',items:[]};loomBatchOpened=false;loomBatchSave();modal.close();
+  document.querySelectorAll('.loom-comment textarea').forEach(input=>{input.value=''});
+  $('#loomBatchHint').textContent='Batch cleared after you confirmed sending it in Gmail.';
+ });
+ loomBatchSave();
 }
 
 const collapsedActionGroups=new Set();
@@ -399,7 +521,7 @@ $('#rows').querySelectorAll('.action-group-toggle').forEach(button=>{
 });
 $('#rows').querySelectorAll('.row-open').forEach(b=>b.addEventListener('click',()=>{const d=$('#detail-'+b.dataset.i);d.classList.toggle('show');b.setAttribute('aria-expanded',d.classList.contains('show'));b.textContent=d.classList.contains('show')?'Close':'Details';if(d.classList.contains('show')&&data[b.dataset.i].domain==='R2DX')loadPrivateNotes(data[b.dataset.i],d)}));
 $('#rows').querySelectorAll('tr:not(.details-row):not(.action-group)').forEach(row=>row.addEventListener('click',event=>{if(event.target.closest('button,a'))return;row.querySelector('.row-open')?.click()}));
-wireLoomComments($('#rows'),new Map(entries.filter(x=>x.id).map(x=>[x.id,x])));
+wireLoomComments($('#rows'),new Map(entries.filter(x=>x.id).map(x=>[loomBatchKey(x),x])));
 $('#resources').innerHTML=(resourceMap[current]||[]).map(n=>n==='Marfa itinerary'?`<div class="simple-line">${marfaResourceHtml}</div>`:`<div class="simple-line"><div><strong>${n==='Humanaut tracker'?'<a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="https://docs.google.com/spreadsheets/d/1V3aD7mDJf9qfIcbV_1CChzdb-XqLq7lsOhHx8kqOtFQ/edit" target="_blank" rel="noopener">Humanaut tracker ↗</a>':loomResourceUrls[n]?'<a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="'+escape(loomResourceUrls[n])+'" target="_blank" rel="noopener">'+escape(n)+' ↗</a>':escape(n)}</strong><small>${n==='Oliver SAT preparation brief'?'Editable Word working copy in Drive':n==='Oliver PSAT score report'?'Original report in Drive · authorized access required':n==='Light Boxes'?'Fine-art fabrication brief · authorized Drive access required':n==='Humanaut tracker'?'Live tracker source':n==='IFS guide and worksheets'?'Practical IFS introduction · resources and worksheet downloads':'Reference · integration pending'}</small></div></div>`).join('');
 if(current==='Family'){
  $('#resources').insertAdjacentHTML('beforeend','<div class="simple-line"><div><strong>Private Family actions</strong><small id="familyConnectionStatus">Connect Google to view live family actions without publishing family records.</small><button type="button" id="connectFamily" class="row-open">Connect Family tracker</button></div></div>');
@@ -643,7 +765,7 @@ async function loadRegistry(){
  loading=false;render();
 }
 $('#refreshLive').addEventListener('click',loadRegistry);
-render();loadRegistry();
+loomBatchInit();render();loadRegistry();
 </script>
 <script src="./calendar.js"></script>
 </body></html>
