@@ -8,6 +8,12 @@ Status: authoritative **procedure for LOOM daily reviews**, referenced by all fo
 `registry`: [LOOM Master Registry](https://docs.google.com/spreadsheets/d/13_gjX1xHgJsO4iL0fAZ3Jzp3vATS-u_Y-IMsLUagQEo/edit), tabs Sources, Gateway, Status Rules, Skill Dispatch.
 `last_successful_audit`: most recent verified check-in timestamp; if unknown, use a bounded lookback plus targeted searches for ALL waiting replies, report the gap. Never assume a past run succeeded.
 
+## Who takes the next action
+
+Read the current next step on the source record. A leading `LOOM:` assigns that step to LOOM. A leading `Chris:` assigns it to Christopher. Untagged records are unassigned; preserve existing ownership unless the request or source establishes the actor. These labels apply to the immediate step, independent of the project owner or status.
+
+During a review, carry out due LOOM-owned checks within the run's authority and report verified results. For a calendar check, read the event and confirm the requested details. If blocked, state the specific missing access or decision and keep the check with LOOM. Put only a specific decision or personal action in Chris's list. Distinguish actions by actor within the existing domain grouping. Follow the existing authorization, checkpoint and write rules.
+
 ## State ownership
 - Google Sheets **domain action trackers** are authoritative for action IDs, parent IDs, status, dates, owner, and next steps.
 - The registry maps domains to canonical sources. No old duplicate trackers. Check the Humanaut Tracker explicitly; the Family action tracker is private and must not be replaced with a public CSV.
