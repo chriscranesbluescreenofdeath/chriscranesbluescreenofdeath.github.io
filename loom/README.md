@@ -41,3 +41,9 @@ This file is the durable project pointer for future sessions. Read it before cha
 
 - Read [WRITE_ACTION_SKILL.md](WRITE_ACTION_SKILL.md) for any new or revised action, parent/subtask classification, tracker write, or inbox reconciliation.
 - **Family** has a dedicated, private [Family Action Tracker](https://docs.google.com/spreadsheets/d/1GI3t9C279FvJVw5Izg0vDdAR-GwZknGqCCDeLOHLP1E/edit). Family records must not be copied into public CSV; the dashboard has a Google-authorized Family connection control.
+
+## CCFA concept backlog and brief references (December 25, 2026)
+
+- CCFA → Briefs is the durable UX index for project briefs and early art-practice concepts, including ideas without an active project or deadline. Keep the editable brief in its authoritative private location and register a concise title and stable authorized-access link in `briefLinks` in `loom/index.html`.
+- When Christopher requests a concept or development brief be tied to LOOM, update the existing reference rather than creating duplicate documents or actions. Add a brief descriptor when useful to distinguish a concept backlog entry from an active project brief. References do not affect priority, action counts or Today.
+- The dashboard repository is public. Publish only deliberately requested titles and links to access-controlled originals, never private brief content, credentials, signed transfer links or unapproved sharing changes.
