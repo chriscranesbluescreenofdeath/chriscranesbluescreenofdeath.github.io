@@ -181,7 +181,7 @@ const marfaResourceHtml = `
 </div></details>`;
 
 const briefLinks=[
-['Optical Halo — Development Brief', 'https://chatgpt.com/library?file_id=libfile_a58f79cba6ac8191adc6ac8d2b04ca42&account_id=personal', 'Concept backlog · authorized Library access required'],
+['Optical Halo — Interactive Development Brief', 'https://ccfa-optical-halo-lab.chriscranesbluescree.chatgpt.site', 'Concept backlog · interactive optical studies · owner access required', 'https://chatgpt.com/library?file_id=libfile_a58f79cba6ac8191adc6ac8d2b04ca42&account_id=personal'],
 ['Hormozi – Acquisition.com | Workshop Brief','https://docs.google.com/document/d/1TiLExFr6SN-DfwGFTeYUnZuNI3dMaanDoITtEXME7bk/edit'],
 ['Reno–Tahoe Airport — The Invention of Flight | Working Brief','https://docs.google.com/document/d/1qaPiXNGVW4crd8OfqKswrUUqR62qTRf8ojiRPujbHf4/edit'],
 ['Art Has a Job — The Fundamental Openness of Art','https://docs.google.com/document/d/1z34iliRcQfqQBPpne_-X4gy3x7YYYkhcu3zifoLu9js/edit'],
@@ -524,7 +524,7 @@ if(current==='Family'){
  $('#connectFamily').addEventListener('click',connectFamilyTracker);
  }
  $('#briefsSection').classList.toggle('hidden',current!=='CCFA');
-$('#briefs').innerHTML=current==='CCFA'?briefLinks.map(([title,url,detail])=>`<div class="simple-line"><div><strong><a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="${escape(url)}" target="_blank" rel="noopener">${escape(title)} ↗</a></strong>${detail?`<small>${escape(detail)}</small>`:''}</div></div>`).join(''):'';
+$('#briefs').innerHTML=current==='CCFA'?briefLinks.map(([title,url,detail,archiveUrl])=>`<div class="simple-line"><div><strong><a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="${escape(url)}" target="_blank" rel="noopener">${escape(title)} ↗</a></strong>${detail?`<small>${escape(detail)}</small>`:''}${archiveUrl?`<small><a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="${escape(archiveUrl)}" target="_blank" rel="noopener">Original Word brief ↗</a></small>`:''}</div></div>`).join(''):'';
 
 }
 
